@@ -6,16 +6,16 @@ const THUMBNAIL = "https://www.image2url.com/r2/default/images/1797003575083-385
 const DESTINATION = "https://auctionr.org/4/3dcf9b2c1cf00ef4bc34291f7410b288";
 
 export async function onRequest({ request }) {
-  const player = new URL("/player", request.url).href;
+  const ua = request.headers.get("user-agent") || "";
 
-  const html = `<!DOCTYPE html>
+  // X crawler gets preview metadata
+  if (/Twitterbot/i.test(ua)) {
+    const player = new URL("/player", request.url).href;
+
+    return new Response(`<!DOCTYPE html>
 <html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>Video</title>
-
 <meta name="twitter:card" content="player">
 <meta name="twitter:title" content="Video">
 <meta name="twitter:image" content="${THUMBNAIL}">
@@ -24,27 +24,18 @@ export async function onRequest({ request }) {
 <meta name="twitter:player:height" content="360">
 <meta name="twitter:player:stream" content="${VIDEO}">
 <meta name="twitter:player:stream:content_type" content="video/mp4">
-
 <meta property="og:title" content="Video">
 <meta property="og:image" content="${THUMBNAIL}">
-<meta property="og:type" content="video.other">
-<meta property="og:video" content="${VIDEO}">
-<meta property="og:video:type" content="video/mp4">
-
 </head>
-<body>
-<h2>Watch video</h2>
-<video controls playsinline width="640" poster="${THUMBNAIL}">
-<source src="${VIDEO}" type="video/mp4">
-</video>
-<p><a href="${DESTINATION}">Continue to destination</a></p>
-</body>
-</html>`;
+<body></body>
+</html>`, {
+      headers: {
+        "Content-Type": "text/html; charset=UTF-8",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
 
-  return new Response(html, {
-    headers: {
-      "Content-Type": "text/html; charset=UTF-8",
-      "Cache-Control": "public, max-age=300"
-    }
-  });
+  // Everyone else gets redirected
+  return Response.redirect(DESTINATION, 302);
 }
